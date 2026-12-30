@@ -1,0 +1,22 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" DefaultTargets="Build" ToolsVersion="4.0">
+  <PropertyGroup>
+    <ProjectGuid>{1B3D876B-B2E5-44AA-BAEF-C858025E6A40}</ProjectGuid>
+    <OutputType>Executable</OutputType>
+    <AssemblyName>TaskContinuations</AssemblyName>
+    <Mode>Toffee</Mode>
+    <SDK>macOS</SDK>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <OutputPath>bin/$(Configuration)</OutputPath>
+    <Optimize Condition="'$(Configuration)' == 'Release'">True</Optimize>
+    <RuntimeLibrary Condition="'$(RuntimeLibrary)' == ''">../../Source/bin/$(Configuration)/macOS/libToffee.fx</RuntimeLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Foundation" />
+    <Reference Include="rtl" />
+    <Reference Include="Toffee">
+      <HintPath>$(RuntimeLibrary)</HintPath>
+    </Reference>
+    <Compile Include="Program.pas" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath)/RemObjects Software/Elements/RemObjects.Elements.Toffee.targets" />
+</Project>

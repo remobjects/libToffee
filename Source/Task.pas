@@ -20,7 +20,7 @@ type
     fException: NSException;
     fAsyncState: Object;
     fDelegate: Object; // callable<T>; runnable
-    fDoneHandlers: Object; // nil, NSMutableArrayList or task
+    fDoneHandlers: Object; // nil, one task, or a flat NSMutableArray of tasks
     fLock: NSCondition := new NSCondition;
     method DoRun; virtual;
     method Done(ex: NSException);
@@ -179,27 +179,29 @@ end;
 
 method __ElementsTask.AddOrRunContinueWith(aTask: __ElementsTask);
 begin
-  var lDone := false;
-  if fState = TaskState.Done then begin
-    lDone := true
-  end
-  else locking self do begin
-    if fState = TaskState.Done then begin
-      lDone := true
-    end
-    else if fDoneHandlers = nil then begin
-      fDoneHandlers := aTask
-    end
-    else begin
-      var lNew := new NSMutableArray<__ElementsTask>();
-      lNew.addObject(duck<__ElementsTask>(fDoneHandlers));
-      lNew.addObject(aTask);
-      fDoneHandlers := lNew;
+  // Done detaches this list under the same condition lock. Promote the
+  // first task to an array only once so every element can receive DoRun.
+  fLock.lock;
+  try
+    if fState <> TaskState.Done then begin
+      if fDoneHandlers = nil then
+        fDoneHandlers := aTask
+      else if fDoneHandlers is __ElementsTask then begin
+        var lList := new NSMutableArray<__ElementsTask>;
+        lList.addObject(__ElementsTask(fDoneHandlers));
+        lList.addObject(aTask);
+        fDoneHandlers := lList;
+      end
+      else
+        NSMutableArray<__ElementsTask>(fDoneHandlers).addObject(aTask);
+      exit;
     end;
+  finally
+    fLock.unlock;
   end;
-  if lDone then begin
-    aTask.DoRun;
-  end;
+
+  // A late continuation may register another one on this task.
+  aTask.DoRun;
 end;
 
 method __ElementsTask.Wait;
